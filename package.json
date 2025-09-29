@@ -1,0 +1,15 @@
+{
+  "name": "js-obfuscator-lab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Teaching lab: Babel AST obfuscation passes and the passes that undo them",
+  "author": "hogweird",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@babel/generator": "7.28.3",
+    "@babel/parser": "7.28.4",
+    "@babel/traverse": "7.28.4",
+    "@babel/types": "7.28.4"
+  }
+}

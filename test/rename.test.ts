@@ -1,23 +1,48 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
 import { parse, print } from "../src/babel.js";
 import { createContext } from "../src/context.js";
 import { renameIdentifiers } from "../src/obfuscate/rename.js";
 import { runSample } from "../src/run.js";
+import { samples } from "./helpers.js";
 
-const fib = readFileSync("samples/fib.js", "utf8");
+function rename(code: string, style: "short" | "hex" = "hex") {
+  const ast = parse(code);
+  renameIdentifiers(ast, createContext(1), { style });
+  return print(ast);
+}
 
 describe("renameIdentifiers", () => {
   it("removes the original names", () => {
-    const ast = parse(fib);
-    renameIdentifiers(ast, createContext(1));
-    const out = print(ast);
+    const out = rename(samples["fib.js"]);
     expect(out).not.toMatch(/fibRec|fibIter|next/);
+    expect(out).toMatch(/_0x[0-9a-f]{4}/);
   });
 
-  it("keeps behaviour", () => {
-    const ast = parse(fib);
-    renameIdentifiers(ast, createContext(1));
-    expect(runSample(print(ast))).toEqual(runSample(fib));
+  it("leaves globals and properties alone", () => {
+    const out = rename("var list = []; list.push(Math.max(1, 2)); console.log(list.length);");
+    expect(out).toContain("Math.max");
+    expect(out).toContain(".push(");
+    expect(out).toContain("console.log");
+    expect(out).toContain(".length");
   });
+
+  it("does not collide with names that are already in the program", () => {
+    const code = "var _a = 1; var other = 2; console.log(_a + other);";
+    const out = rename(code, "short");
+    expect(runSample(out).logs).toEqual(["3"]);
+    // two distinct bindings must stay distinct
+    expect(new Set(out.match(/_[a-z]+/g)).size).toBe(2);
+  });
+
+  it("handles shadowing in nested scopes", () => {
+    const code = "var x = 1; function f(x) { return x + 1; } console.log(f(5), x);";
+    expect(runSample(rename(code, "short")).logs).toEqual(["6 1"]);
+  });
+
+  for (const [name, code] of Object.entries(samples)) {
+    it(`keeps behaviour of ${name}`, () => {
+      expect(runSample(rename(code))).toEqual(runSample(code));
+      expect(runSample(rename(code, "short"))).toEqual(runSample(code));
+    });
+  }
 });

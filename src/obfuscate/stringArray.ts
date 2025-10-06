@@ -1,8 +1,23 @@
+import type { NodePath } from "@babel/traverse";
 import { traverse, t, parser } from "../babel.js";
 import type { Context } from "../context.js";
 
 export interface StringArrayOptions {
   // placeholder for later: encoding, rotation
+}
+
+// string literals that are syntax, not values: {"a": 1}, class { "m"() {} }, import "x"
+function isReplaceable(path: NodePath<t.StringLiteral>): boolean {
+  const { parent, node } = path;
+  if (t.isImportDeclaration(parent) || t.isExportDeclaration(parent)) return false;
+  if (
+    (t.isObjectProperty(parent) || t.isObjectMethod(parent) || t.isClassMethod(parent) || t.isClassProperty(parent)) &&
+    parent.key === node &&
+    !parent.computed
+  ) {
+    return false;
+  }
+  return true;
 }
 
 export function stringArray(ast: t.File, ctx: Context, _opts: StringArrayOptions = {}): void {
@@ -12,6 +27,7 @@ export function stringArray(ast: t.File, ctx: Context, _opts: StringArrayOptions
 
   traverse(ast, {
     StringLiteral(path) {
+      if (!isReplaceable(path)) return;
       const v = path.node.value;
       let i = index.get(v);
       if (i === undefined) {

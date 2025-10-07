@@ -5,9 +5,9 @@ import { stringArray } from "../src/obfuscate/stringArray.js";
 import { runSample } from "../src/run.js";
 import { samples } from "./helpers.js";
 
-function apply(code: string) {
+function apply(code: string, encode = false) {
   const ast = parse(code);
-  stringArray(ast, createContext(7));
+  stringArray(ast, createContext(7), { encode });
   return print(ast);
 }
 
@@ -25,9 +25,22 @@ describe("stringArray", () => {
     expect(runSample(out)).toEqual(runSample(code));
   });
 
+  it("encodes the array when asked to", () => {
+    const out = apply('console.log("hello", "world");', true);
+    expect(out).not.toContain("hello");
+    expect(out).toContain("String.fromCharCode");
+    expect(runSample(out).logs).toEqual(["hello world"]);
+  });
+
+  it("encodes non-ascii text too", () => {
+    const code = 'console.log("zlutoucky kun \u00fap\u011bl \u010f\u00e1belsk\u00e9 \u00f3dy");';
+    expect(runSample(apply(code, true))).toEqual(runSample(code));
+  });
+
   for (const [name, code] of Object.entries(samples)) {
     it(`keeps behaviour of ${name}`, () => {
       expect(runSample(apply(code))).toEqual(runSample(code));
+      expect(runSample(apply(code, true))).toEqual(runSample(code));
     });
   }
 });

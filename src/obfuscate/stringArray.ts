@@ -1,9 +1,11 @@
 import type { NodePath } from "@babel/traverse";
-import { traverse, t, parser } from "../babel.js";
+import { traverse, t } from "../babel.js";
+import { KEY_MAX, decoderSource, encodeString, statements } from "../templates.js";
 import type { Context } from "../context.js";
 
 export interface StringArrayOptions {
-  // placeholder for later: encoding, rotation
+  // hex-encode the strings (xor with a random key) and add a decoder function
+  encode?: boolean;
 }
 
 // string literals that are syntax, not values: {"a": 1}, class { "m"() {} }, import "x"
@@ -20,10 +22,12 @@ function isReplaceable(path: NodePath<t.StringLiteral>): boolean {
   return true;
 }
 
-export function stringArray(ast: t.File, ctx: Context, _opts: StringArrayOptions = {}): void {
+export function stringArray(ast: t.File, ctx: Context, opts: StringArrayOptions = {}): void {
   const values: string[] = [];
   const index = new Map<string, number>();
   const arrName = ctx.fresh();
+  const decName = opts.encode ? ctx.fresh() : null;
+  const key = ctx.rng.int(1, KEY_MAX);
 
   traverse(ast, {
     StringLiteral(path) {
@@ -35,16 +39,20 @@ export function stringArray(ast: t.File, ctx: Context, _opts: StringArrayOptions
         values.push(v);
         index.set(v, i);
       }
-      path.replaceWith(t.memberExpression(t.identifier(arrName), t.numericLiteral(i), true));
+      path.replaceWith(
+        decName
+          ? t.callExpression(t.identifier(decName), [t.numericLiteral(i)])
+          : t.memberExpression(t.identifier(arrName), t.numericLiteral(i), true),
+      );
       path.skip();
     },
   });
 
   if (values.length === 0) return;
-  const decl = t.variableDeclaration("var", [
-    t.variableDeclarator(t.identifier(arrName), t.arrayExpression(values.map((v) => t.stringLiteral(v)))),
-  ]);
-  ast.program.body.unshift(decl);
+  const stored = values.map((v) => t.stringLiteral(opts.encode ? encodeString(v, key) : v));
+  const prelude: t.Statement[] = [
+    t.variableDeclaration("var", [t.variableDeclarator(t.identifier(arrName), t.arrayExpression(stored))]),
+  ];
+  if (decName) prelude.push(...statements(decoderSource(decName, arrName, key)));
+  ast.program.body.unshift(...prelude);
 }
-
-void parser;

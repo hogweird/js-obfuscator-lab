@@ -5,6 +5,8 @@ import type { Context } from "../context.js";
 export interface ConstantSplitOptions {
   // how many times a split piece may be split again
   depth?: number;
+  // also cut string literals into "ab" + "cd" pieces
+  strings?: boolean;
 }
 
 const MAX = 1_000_000_000;
@@ -42,12 +44,32 @@ function split(n: number, ctx: Context, depth: number): t.Expression {
   }
 }
 
+function splitString(value: string, ctx: Context): t.Expression {
+  const parts = ctx.rng.int(2, Math.min(4, Math.floor(value.length / 2)));
+  const cuts = new Set<number>();
+  while (cuts.size < parts - 1) cuts.add(ctx.rng.int(1, value.length - 1));
+  const points = [0, ...[...cuts].sort((a, b) => a - b), value.length];
+  let expr: t.Expression = t.stringLiteral(value.slice(points[0], points[1]));
+  for (let i = 1; i < points.length - 1; i++) {
+    expr = t.binaryExpression("+", expr, t.stringLiteral(value.slice(points[i], points[i + 1])));
+  }
+  return expr;
+}
+
 export function splitConstants(ast: t.File, ctx: Context, opts: ConstantSplitOptions = {}): void {
   const depth = opts.depth ?? 1;
   traverse(ast, {
     NumericLiteral(path) {
       if (!isSplittable(path)) return;
       path.replaceWith(split(path.node.value, ctx, depth));
+      path.skip();
+    },
+    StringLiteral(path) {
+      if (!opts.strings || path.node.value.length < 4) return;
+      const { parent, node } = path;
+      if (t.isImportDeclaration(parent) || t.isExportDeclaration(parent)) return;
+      if ((t.isObjectProperty(parent) || t.isObjectMethod(parent)) && parent.key === node && !parent.computed) return;
+      path.replaceWith(splitString(node.value, ctx));
       path.skip();
     },
   });

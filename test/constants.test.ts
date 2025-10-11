@@ -5,9 +5,9 @@ import { splitConstants } from "../src/obfuscate/constants.js";
 import { runSample } from "../src/run.js";
 import { samples } from "./helpers.js";
 
-function apply(code: string, seed = 3, depth = 1) {
+function apply(code: string, seed = 3, depth = 1, strings = false) {
   const ast = parse(code);
-  splitConstants(ast, createContext(seed), { depth });
+  splitConstants(ast, createContext(seed), { depth, strings });
   return print(ast);
 }
 
@@ -24,13 +24,26 @@ describe("splitConstants", () => {
   });
 
   it("keeps numeric property keys", () => {
-    const out = apply("var o = {5: "five"}; console.log(o[5]);");
+    const out = apply('var o = {5: "five"}; console.log(o[5]);');
     expect(out).toContain('5: "five"');
+  });
+
+  it("splits long strings into concatenations", () => {
+    const out = apply('console.log("hello brave new world");', 4, 1, true);
+    expect(out).not.toContain("hello brave new world");
+    expect(out).toContain(" + ");
+    expect(runSample(out).logs).toEqual(["hello brave new world"]);
+  });
+
+  it("leaves short strings and keys alone", () => {
+    const out = apply('var o = {"long-key-name": "ab"}; console.log(o["long-key-name"]);', 4, 1, true);
+    expect(out).toContain('"long-key-name": "ab"');
   });
 
   for (const [name, code] of Object.entries(samples)) {
     it(`keeps behaviour of ${name}`, () => {
       expect(runSample(apply(code, 9, 2))).toEqual(runSample(code));
+      expect(runSample(apply(code, 9, 2, true))).toEqual(runSample(code));
     });
   }
 });

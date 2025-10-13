@@ -19,10 +19,25 @@ describe("flattenControlFlow", () => {
     expect(runSample(out).logs).toEqual(["6"]);
   });
 
-  // TODO this breaks: let/const end up scoped to one loop iteration
   it("copes with let and const", () => {
     const code = "function f(a) { const x = a + 1; let y = x * 2; y += 1; return x + y; } console.log(f(2));";
     expect(runSample(apply(code)).logs).toEqual(["10"]);
+  });
+
+  it("copes with destructuring and function declarations", () => {
+    const code = `function f(o) {
+      const { a, b } = o, [c] = [a + b];
+      function twice(v) { return v * 2; }
+      let r = twice(c);
+      return r + 1;
+    }
+    console.log(f({ a: 1, b: 2 }));`;
+    expect(runSample(apply(code)).logs).toEqual(["7"]);
+  });
+
+  it("returns undefined when the function has no return", () => {
+    const code = "var out = []; function f() { out.push(1); out.push(2); out.push(3); } console.log(typeof f(), out.length);";
+    expect(runSample(apply(code)).logs).toEqual(["undefined 3"]);
   });
 
   for (const [name, code] of Object.entries(samples)) {

@@ -84,8 +84,31 @@ function replaceWithValue(path: NodePath, v: Value | undefined): boolean {
   return true;
 }
 
+// `if (false) {...}`: keep only the branch that can run. A block with its own
+// let/const/class/function must stay a block, otherwise the names leak.
+function hasLexicalDeclaration(block: t.BlockStatement): boolean {
+  return block.body.some(
+    (s) => t.isFunctionDeclaration(s) || t.isClassDeclaration(s) || (t.isVariableDeclaration(s) && s.kind !== "var"),
+  );
+}
+
+function resolveIf(path: NodePath<t.IfStatement>): void {
+  const { test, consequent, alternate } = path.node;
+  const tr = truthy(test);
+  if (tr === undefined) return;
+  const taken = tr ? consequent : alternate;
+  if (!taken) {
+    path.remove();
+  } else if (t.isBlockStatement(taken) && !hasLexicalDeclaration(taken)) {
+    path.replaceWithMultiple(taken.body.length ? taken.body : [t.emptyStatement()]);
+  } else {
+    path.replaceWith(taken);
+  }
+}
+
 export function foldConstants(ast: t.File): void {
   traverse(ast, {
+    IfStatement: { exit: resolveIf },
     UnaryExpression: {
       exit(path) {
         const { operator, argument } = path.node;

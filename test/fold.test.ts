@@ -30,4 +30,17 @@ describe("foldConstants", () => {
     expect(fold("x = 3 > 2 ? a : b;")).toBe("x = a;");
     expect(fold("x = (1 === 2) && f();")).toBe("x = false;");
   });
+
+  it("removes branches that can never run", () => {
+    expect(fold("if (2 * 2 === 5) { launch(); } done();")).toBe("done();");
+    expect(fold("if (1 < 2) { a(); b(); } else { c(); }")).toBe("a();\nb();");
+  });
+
+  it("keeps a block that declares something", () => {
+    expect(fold("if (true) { let x = 1; use(x); }")).toBe("{\n  let x = 1;\n  use(x);\n}");
+  });
+
+  it("treats !![] and ![] as constants", () => {
+    expect(fold("x = !![]; y = ![]; z = !0;")).toBe("x = true;\ny = false;\nz = true;");
+  });
 });

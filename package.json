@@ -20,7 +20,12 @@
     "vitest": "3.2.4"
   },
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lab": "node dist/cli.js"
+  },
+  "bin": {
+    "lab": "dist/cli.js"
   }
 }

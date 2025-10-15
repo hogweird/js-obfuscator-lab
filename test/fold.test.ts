@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { parse, print } from "../src/babel.js";
+import { foldConstants } from "../src/deobfuscate/fold.js";
+
+function fold(code: string) {
+  const ast = parse(code);
+  foldConstants(ast);
+  return print(ast);
+}
+
+describe("foldConstants", () => {
+  it("folds arithmetic", () => {
+    expect(fold("x = 2 * 3 + 4;")).toBe("x = 10;");
+    expect(fold("x = (12 ^ 5) - (1 << 4);")).toBe("x = -7;");
+  });
+
+  it("folds string concatenation", () => {
+    expect(fold('x = "ab" + "cd" + "ef";')).toBe('x = "abcdef";');
+  });
+
+  it("leaves things with variables alone", () => {
+    expect(fold("x = y + 2 * 3;")).toBe("x = y + 6;");
+  });
+
+  it("does not turn division by zero into a literal", () => {
+    expect(fold("x = 1 / 0;")).toBe("x = 1 / 0;");
+  });
+
+  it("decides conditions", () => {
+    expect(fold("x = 3 > 2 ? a : b;")).toBe("x = a;");
+    expect(fold("x = (1 === 2) && f();")).toBe("x = false;");
+  });
+});

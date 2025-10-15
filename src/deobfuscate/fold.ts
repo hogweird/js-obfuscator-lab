@@ -1,0 +1,124 @@
+import type { NodePath } from "@babel/traverse";
+import { traverse, t } from "../babel.js";
+
+type Value = number | string | boolean | null;
+
+// the value of a node if it is a plain literal (or something trivially equal to one)
+function literalValue(node: t.Node): { v: Value } | undefined {
+  if (t.isNumericLiteral(node)) return { v: node.value };
+  if (t.isStringLiteral(node)) return { v: node.value };
+  if (t.isBooleanLiteral(node)) return { v: node.value };
+  if (t.isNullLiteral(node)) return { v: null };
+  if (t.isUnaryExpression(node, { operator: "-" }) && t.isNumericLiteral(node.argument)) return { v: -node.argument.value };
+  return undefined;
+}
+
+function fromValue(v: Value): t.Expression | undefined {
+  if (typeof v === "number") {
+    if (!Number.isFinite(v) || Object.is(v, -0)) return undefined;
+    return v < 0 ? t.unaryExpression("-", t.numericLiteral(-v)) : t.numericLiteral(v);
+  }
+  if (typeof v === "string") return t.stringLiteral(v);
+  if (typeof v === "boolean") return t.booleanLiteral(v);
+  return t.nullLiteral();
+}
+
+// truthiness for things we can decide without running anything
+function truthy(node: t.Node): boolean | undefined {
+  const lit = literalValue(node);
+  if (lit) return !!lit.v;
+  if (t.isArrayExpression(node) && node.elements.length === 0) return true;
+  if (t.isObjectExpression(node) && node.properties.length === 0) return true;
+  return undefined;
+}
+
+function binary(op: string, a: Value, b: Value): Value | undefined {
+  const x = a as any;
+  const y = b as any;
+  switch (op) {
+    case "+": return x + y;
+    case "-": return x - y;
+    case "*": return x * y;
+    case "/": return x / y;
+    case "%": return x % y;
+    case "**": return x ** y;
+    case "&": return x & y;
+    case "|": return x | y;
+    case "^": return x ^ y;
+    case "<<": return x << y;
+    case ">>": return x >> y;
+    case ">>>": return x >>> y;
+    case "==": return x == y;
+    case "!=": return x != y;
+    case "===": return x === y;
+    case "!==": return x !== y;
+    case "<": return x < y;
+    case ">": return x > y;
+    case "<=": return x <= y;
+    case ">=": return x >= y;
+    default: return undefined;
+  }
+}
+
+function unary(op: string, node: t.Expression): Value | undefined {
+  if (op === "!") {
+    const tr = truthy(node);
+    return tr === undefined ? undefined : !tr;
+  }
+  const lit = literalValue(node);
+  if (!lit) return undefined;
+  const x = lit.v as any;
+  switch (op) {
+    case "-": return -x;
+    case "+": return +x;
+    case "~": return ~x;
+    default: return undefined;
+  }
+}
+
+function replaceWithValue(path: NodePath, v: Value | undefined): boolean {
+  if (v === undefined) return false;
+  const node = fromValue(v);
+  if (!node) return false;
+  path.replaceWith(node);
+  return true;
+}
+
+export function foldConstants(ast: t.File): void {
+  traverse(ast, {
+    UnaryExpression: {
+      exit(path) {
+        const { operator, argument } = path.node;
+        // "-5" is already as folded as it gets
+        if (operator === "-" && t.isNumericLiteral(argument)) return;
+        replaceWithValue(path, unary(operator, argument));
+      },
+    },
+    BinaryExpression: {
+      exit(path) {
+        const l = literalValue(path.node.left);
+        const r = literalValue(path.node.right);
+        if (!l || !r) return;
+        replaceWithValue(path, binary(path.node.operator, l.v, r.v));
+      },
+    },
+    LogicalExpression: {
+      exit(path) {
+        const { left, right, operator } = path.node;
+        const lit = literalValue(left);
+        if (!lit) return;
+        const v = lit.v;
+        if (operator === "&&") path.replaceWith(v ? right : left);
+        else if (operator === "||") path.replaceWith(v ? left : right);
+        else path.replaceWith(v === null ? right : left);
+      },
+    },
+    ConditionalExpression: {
+      exit(path) {
+        const tr = truthy(path.node.test);
+        if (tr === undefined) return;
+        path.replaceWith(tr ? path.node.consequent : path.node.alternate);
+      },
+    },
+  });
+}

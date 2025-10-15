@@ -145,3 +145,28 @@ export function foldConstants(ast: t.File): void {
     },
   });
 }
+
+export const OBFUSCATED_NAME = /^_(0x[0-9a-f]+|[a-z]+)$/;
+
+export interface PropagateOptions {
+  // inline every literal const, not only the ones that look machine-made
+  all?: boolean;
+}
+
+// const _0xk = 7;  ... _0xk * (_0xk + 1) ...   ->   7 * (7 + 1)
+// Needed to see through predicates that are built from a program-level constant.
+export function propagateConstants(ast: t.File, opts: PropagateOptions = {}): void {
+  traverse(ast, {
+    VariableDeclarator(path) {
+      const { id, init } = path.node;
+      const decl = path.parent as t.VariableDeclaration;
+      if (decl.kind !== "const" || !t.isIdentifier(id) || !init) return;
+      if (!opts.all && !OBFUSCATED_NAME.test(id.name)) return;
+      if (!literalValue(init)) return;
+      const binding = path.scope.getBinding(id.name);
+      if (!binding || !binding.constant) return;
+      for (const ref of binding.referencePaths) ref.replaceWith(t.cloneNode(init));
+      path.remove();
+    },
+  });
+}

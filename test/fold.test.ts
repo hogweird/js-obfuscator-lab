@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parse, print } from "../src/babel.js";
-import { foldConstants } from "../src/deobfuscate/fold.js";
+import { foldConstants, propagateConstants } from "../src/deobfuscate/fold.js";
 
 function fold(code: string) {
   const ast = parse(code);
@@ -42,5 +42,22 @@ describe("foldConstants", () => {
 
   it("treats !![] and ![] as constants", () => {
     expect(fold("x = !![]; y = ![]; z = !0;")).toBe("x = true;\ny = false;\nz = true;");
+  });
+
+  it("inlines machine-made constants and then folds the predicate", () => {
+    const ast = parse("const _0xab12 = 7; if (_0xab12 * (_0xab12 + 1) % 2 === 1) { trap(); } real();");
+    propagateConstants(ast);
+    foldConstants(ast);
+    expect(print(ast)).toBe("real();");
+  });
+
+  it("leaves ordinary constants unless asked", () => {
+    const code = "const limit = 10;\nuse(limit);";
+    const a = parse(code);
+    propagateConstants(a);
+    expect(print(a)).toBe(code);
+    const b = parse(code);
+    propagateConstants(b, { all: true });
+    expect(print(b)).toBe("use(10);");
   });
 });

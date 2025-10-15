@@ -75,7 +75,6 @@ export function obfuscate(source: string, opts: ObfuscateOptions = {}): Obfuscat
   const steps: Step[] = [{ pass: "original", code: print(ast) }];
   for (const [name, run] of plan(cfg)) {
     run(ast, ctx);
-    console.log("after", name); // TODO remove
     steps.push({ pass: name, code: print(ast) });
   }
   return { code: steps[steps.length - 1].code, steps };

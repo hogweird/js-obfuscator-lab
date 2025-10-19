@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { parse, print } from "../src/babel.js";
+import { decodeStrings } from "../src/deobfuscate/stringDecode.js";
+
+function decode(code: string, all = false) {
+  const ast = parse(code);
+  decodeStrings(ast, { all });
+  return print(ast);
+}
+
+describe("decodeStrings (plain array)", () => {
+  it("puts the strings back", () => {
+    const out = decode('var _0x1a2b = ["hi", "there"];\nconsole.log(_0x1a2b[1], _0x1a2b[0], _0x1a2b[1]);');
+    expect(out).toBe('console.log("there", "hi", "there");');
+  });
+
+  it("gives up if the array is used some other way", () => {
+    const code = 'var _0x1a2b = ["hi"];\nconsole.log(_0x1a2b[0], _0x1a2b.length);';
+    expect(decode(code)).toBe(code);
+  });
+
+  it("does not touch a normal user array without all", () => {
+    const code = 'var names = ["a", "b"];\nconsole.log(names[0]);';
+    expect(decode(code)).toBe(code);
+    expect(decode(code, true)).toBe('console.log("a");');
+  });
+});

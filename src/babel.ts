@@ -20,3 +20,9 @@ export function parse(code: string) {
 export function print(ast: t.File): string {
   return generate(ast, { comments: false }).code;
 }
+
+// scopes and bindings are cached per node; after we splice nodes in by hand
+// the cache is stale, so passes that care about bindings start with this
+export function resetScopes(): void {
+  traverse.cache.clear();
+}

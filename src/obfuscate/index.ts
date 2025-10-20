@@ -50,7 +50,7 @@ export const LEVELS: Record<Level, PassConfig> = {
     flatten: { branches: true },
     deadCode: { density: 0.3, predicate: "variable" },
     constants: { depth: 2, strings: true },
-    stringArray: { encode: true },
+    stringArray: { encode: true, rotate: true },
   },
 };
 

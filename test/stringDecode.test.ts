@@ -39,6 +39,21 @@ describe("decodeStrings (decoder function)", () => {
     expect(print(ast)).toBe(original);
   });
 
+  it("undoes rotation, with and without encoding", () => {
+    const src = 'console.log("one", "two", "three", "four", "five");\nconsole.log("two");';
+    for (const encode of [false, true]) {
+      for (let seed = 1; seed <= 12; seed++) {
+        const ast = parse(src);
+        stringArray(ast, createContext(seed), { encode, rotate: true });
+        const mid = print(ast);
+        expect(mid).toContain("while (");
+        const again = parse(mid);
+        decodeStrings(again);
+        expect(print(again)).toBe(src);
+      }
+    }
+  });
+
   it("does not care what the helpers are called", () => {
     const ast = parse(original);
     stringArray(ast, createContext(9), { encode: true });

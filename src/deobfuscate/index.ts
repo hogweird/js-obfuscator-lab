@@ -1,6 +1,8 @@
 import { parse, print, t } from "../babel.js";
+import { restoreDeclarations } from "./declarations.js";
 import { foldConstants, propagateConstants } from "./fold.js";
 import { decodeStrings } from "./stringDecode.js";
+import { unflattenControlFlow } from "./unflatten.js";
 
 export interface Step {
   pass: string;
@@ -15,10 +17,13 @@ export interface DeobfuscateResult {
 type Pass = [name: string, run: (ast: t.File) => void];
 
 const PASSES: Pass[] = [
-  ["propagate", (ast) => propagateConstants(ast)],
   ["fold", (ast) => foldConstants(ast)],
-  ["strings", (ast) => decodeStrings(ast)],
+  ["propagate", (ast) => propagateConstants(ast)],
   ["fold again", (ast) => foldConstants(ast)],
+  ["strings", (ast) => decodeStrings(ast)],
+  ["fold strings", (ast) => foldConstants(ast)],
+  ["unflatten", (ast) => unflattenControlFlow(ast)],
+  ["declarations", (ast) => restoreDeclarations(ast)],
 ];
 
 export function deobfuscate(source: string): DeobfuscateResult {

@@ -1,6 +1,7 @@
 import { parse, print, t } from "../babel.js";
 import { restoreDeclarations } from "./declarations.js";
 import { foldConstants, propagateConstants } from "./fold.js";
+import { readableNames } from "./rename.js";
 import { decodeStrings } from "./stringDecode.js";
 import { unflattenControlFlow } from "./unflatten.js";
 
@@ -24,6 +25,7 @@ const PASSES: Pass[] = [
   ["fold strings", (ast) => foldConstants(ast)],
   ["unflatten", (ast) => unflattenControlFlow(ast)],
   ["declarations", (ast) => restoreDeclarations(ast)],
+  ["rename", (ast) => readableNames(ast)],
 ];
 
 export function deobfuscate(source: string): DeobfuscateResult {

@@ -25,6 +25,8 @@ const silent = { console: { log() {} } };
 export function medianRunMs(code: string, runs = 200): number {
   const script = new vm.Script(code);
   const times: number[] = [];
+  // the first few runs pay for JIT warm-up, throw them away
+  for (let i = 0; i < 5; i++) script.runInContext(vm.createContext({ ...silent }), { timeout: 5000 });
   for (let i = 0; i < runs; i++) {
     const ctx = vm.createContext({ ...silent });
     const t0 = process.hrtime.bigint();

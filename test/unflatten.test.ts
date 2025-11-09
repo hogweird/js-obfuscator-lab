@@ -34,6 +34,42 @@ describe("unflattenControlFlow", () => {
     expect(unflatten(code)).toBe(code);
   });
 
+  it("gives up on a dispatcher it does not understand", () => {
+    // state is changed by a computed value, so we cannot follow it statically
+    const code = `function f(x) {
+  var s = 1;
+  while (true) {
+    switch (s) {
+      case 1:
+        s = x + 1;
+        continue;
+      case 2:
+        return "two";
+      default:
+        return "other";
+    }
+  }
+}`;
+    expect(unflatten(code)).toBe(code);
+  });
+
+  it("gives up if a case falls into a loop of states", () => {
+    const code = `function f() {
+  var s = 1;
+  while (true) {
+    switch (s) {
+      case 1:
+        s = 2;
+        continue;
+      case 2:
+        s = 1;
+        continue;
+    }
+  }
+}`;
+    expect(unflatten(code)).toBe(code);
+  });
+
   for (const [name, code] of Object.entries(samples)) {
     for (const branches of [false, true]) {
       it(`${name} (branches: ${branches}) keeps behaviour`, () => {

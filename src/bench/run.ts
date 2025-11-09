@@ -1,0 +1,67 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { obfuscate, type Level } from "../obfuscate/index.js";
+import { medianRunMs, size, terserMinify } from "./measure.js";
+
+export interface Row {
+  sample: string;
+  variant: string;
+  bytes: number;
+  gzip: number;
+  // relative to the untouched sample
+  sizeX: number;
+  ms: number;
+  timeX: number;
+}
+
+export interface BenchOptions {
+  dir?: string;
+  runs?: number;
+  seed?: number;
+}
+
+export async function runBench(opts: BenchOptions = {}): Promise<Row[]> {
+  const dir = opts.dir ?? "samples";
+  const runs = opts.runs ?? 200;
+  const seed = opts.seed ?? 1;
+  const rows: Row[] = [];
+
+  for (const file of readdirSync(dir).filter((f) => f.endsWith(".js")).sort()) {
+    const original = readFileSync(join(dir, file), "utf8");
+    const min = await terserMinify(original);
+    const variants: [string, string][] = [
+      ["original", original],
+      ["terser", min],
+      ...([1, 2, 3] as Level[]).map((l): [string, string] => [`level ${l}`, obfuscate(original, { level: l, seed }).code]),
+    ];
+    variants.push(["level 3 + terser", await terserMinify(variants[variants.length - 1][1])]);
+
+    const base = size(original).bytes;
+    const baseMs = medianRunMs(original, runs);
+    for (const [variant, code] of variants) {
+      const s = size(code);
+      const ms = variant === "original" ? baseMs : medianRunMs(code, runs);
+      rows.push({
+        sample: file,
+        variant,
+        bytes: s.bytes,
+        gzip: s.gzip,
+        sizeX: s.bytes / base,
+        ms,
+        timeX: ms / baseMs,
+      });
+    }
+  }
+  return rows;
+}
+
+export function toMarkdown(rows: Row[]): string {
+  const head = "| sample | variant | bytes | gzip | size x | ms/run | time x |\n|---|---|---:|---:|---:|---:|---:|\n";
+  const body = rows
+    .map(
+      (r) =>
+        `| ${r.sample} | ${r.variant} | ${r.bytes} | ${r.gzip} | ${r.sizeX.toFixed(2)} | ${r.ms.toFixed(3)} | ${r.timeX.toFixed(2)} |`,
+    )
+    .join("\n");
+  return head + body + "\n";
+}

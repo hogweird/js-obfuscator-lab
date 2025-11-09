@@ -24,7 +24,8 @@
     "build": "tsc -p tsconfig.build.json",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "lab": "node dist/cli.js"
+    "lab": "node dist/cli.js",
+    "bench": "node dist/cli.js bench"
   },
   "bin": {
     "lab": "dist/cli.js"

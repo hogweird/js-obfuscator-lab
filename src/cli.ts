@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { runBench, toMarkdown } from "./bench/run.js";
 import { deobfuscate } from "./deobfuscate/index.js";
 import { obfuscate, type Level } from "./obfuscate/index.js";
 
 const USAGE = `usage: lab obfuscate   <file.js> [--level 1|2|3] [--seed N] [--out file] [--steps dir]
        lab deobfuscate <file.js> [--out file] [--steps dir]
+       lab bench [dir] [--runs N] [--out file.md]
 
   --level   preset strength, default 2
   --seed    same seed, same output (default 1)
@@ -29,8 +31,19 @@ function emit(code: string, steps: { pass: string; code: string }[], args: strin
   else process.stdout.write(code + "\n");
 }
 
-function main(argv: string[]): number {
+async function bench(args: string[]): Promise<number> {
+  const dir = args[0] && !args[0].startsWith("--") ? args[0] : "samples";
+  const rows = await runBench({ dir, runs: Number(flag(args, "--runs") ?? 200) });
+  const md = toMarkdown(rows);
+  const out = flag(args, "--out");
+  if (out) writeFileSync(out, md);
+  else process.stdout.write(md);
+  return 0;
+}
+
+async function main(argv: string[]): Promise<number> {
   const [cmd, file, ...rest] = argv;
+  if (cmd === "bench") return bench(argv.slice(1));
   if (!file || (cmd !== "obfuscate" && cmd !== "deobfuscate")) {
     process.stderr.write(USAGE);
     return 2;
@@ -51,4 +64,4 @@ function main(argv: string[]): number {
   return 0;
 }
 
-process.exitCode = main(process.argv.slice(2));
+main(process.argv.slice(2)).then((code) => (process.exitCode = code));

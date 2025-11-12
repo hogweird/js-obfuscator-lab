@@ -21,6 +21,24 @@ function shortName(i: number): string {
   return "_" + s;
 }
 
+// direct eval and `with` can reach variables by name at run time, so renaming them would break the program
+export function usesDynamicScope(ast: t.File): boolean {
+  let found = false;
+  traverse(ast, {
+    WithStatement(p) {
+      found = true;
+      p.stop();
+    },
+    CallExpression(p) {
+      if (t.isIdentifier(p.node.callee, { name: "eval" })) {
+        found = true;
+        p.stop();
+      }
+    },
+  });
+  return found;
+}
+
 export function collectNames(ast: t.File): Set<string> {
   const names = new Set<string>();
   traverse(ast, {
@@ -36,6 +54,7 @@ export function collectNames(ast: t.File): Set<string> {
 // or after the string array pass does not shuffle helpers around.
 export function renameIdentifiers(ast: t.File, ctx: Context, opts: RenameOptions = {}): void {
   const style = opts.style ?? "hex";
+  if (usesDynamicScope(ast)) return;
   for (const n of collectNames(ast)) ctx.used.add(n);
   let counter = 0;
   const next = () => {

@@ -39,6 +39,13 @@ describe("renameIdentifiers", () => {
     expect(runSample(rename(code, "short")).logs).toEqual(["6 1"]);
   });
 
+  it("does not rename when the program uses eval or with", () => {
+    const evalCode = 'var secret = 41; console.log(eval("secret + 1"));';
+    expect(runSample(rename(evalCode)).logs).toEqual(["42"]);
+    expect(rename(evalCode)).toContain("secret");
+    expect(rename("var o = {a: 1}; with (o) { console.log(a); }")).toContain("var o");
+  });
+
   for (const [name, code] of Object.entries(samples)) {
     it(`keeps behaviour of ${name}`, () => {
       expect(runSample(rename(code))).toEqual(runSample(code));

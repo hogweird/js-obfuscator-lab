@@ -3,13 +3,14 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { runBench, toMarkdown } from "./bench/run.js";
 import { deobfuscate } from "./deobfuscate/index.js";
-import { obfuscate, type Level } from "./obfuscate/index.js";
+import { LEVELS, obfuscate, type Level, type PassConfig } from "./obfuscate/index.js";
 
-const USAGE = `usage: lab obfuscate   <file.js> [--level 1|2|3] [--seed N] [--out file] [--steps dir]
+const USAGE = `usage: lab obfuscate   <file.js> [--level 1|2|3] [--only pass,pass] [--seed N] [--out file] [--steps dir]
        lab deobfuscate <file.js> [--out file] [--steps dir]
        lab bench [dir] [--runs N] [--out file.md]
 
   --level   preset strength, default 2
+  --only    keep just these passes of the level: rename,flatten,deadCode,constants,stringArray
   --seed    same seed, same output (default 1)
   --out     write result to a file instead of stdout
   --steps   also write the code after every pass into a directory
@@ -59,7 +60,19 @@ async function main(argv: string[]): Promise<number> {
     process.stderr.write("level must be 1, 2 or 3\n");
     return 2;
   }
-  const r = obfuscate(source, { level: level as Level, seed: Number(flag(rest, "--seed") ?? 1) });
+  const only = flag(rest, "--only");
+  const passes: Partial<PassConfig> = {};
+  if (only) {
+    const wanted = only.split(",");
+    const known = Object.keys(LEVELS[1]);
+    const bad = wanted.filter((w) => !known.includes(w));
+    if (bad.length) {
+      process.stderr.write(`unknown pass: ${bad.join(", ")} (known: ${known.join(", ")})\n`);
+      return 2;
+    }
+    for (const k of known) if (!wanted.includes(k)) passes[k as keyof PassConfig] = false;
+  }
+  const r = obfuscate(source, { level: level as Level, seed: Number(flag(rest, "--seed") ?? 1), passes });
   emit(r.code, r.steps, rest);
   return 0;
 }

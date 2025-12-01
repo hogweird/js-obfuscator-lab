@@ -1,0 +1,65 @@
+:root {
+  color-scheme: light dark;
+  --border: #8884;
+  font-family: system-ui, sans-serif;
+}
+body {
+  margin: 0;
+}
+main {
+  padding: 1rem 1.5rem;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: end;
+}
+header h1 {
+  font-size: 1.2rem;
+  margin: 0 1rem 0 0;
+}
+label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.75rem;
+  gap: 0.2rem;
+}
+.steps {
+  display: flex;
+  gap: 0.4rem;
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+  flex-wrap: wrap;
+}
+.steps button.on {
+  font-weight: bold;
+  outline: 2px solid currentColor;
+}
+.panes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.panes h2 {
+  font-size: 0.9rem;
+  margin: 0 0 0.3rem;
+}
+.panes small {
+  opacity: 0.6;
+  font-weight: normal;
+}
+pre {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.6rem;
+  overflow: auto;
+  max-height: 70vh;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  margin: 0;
+}
+.error {
+  color: #c33;
+}

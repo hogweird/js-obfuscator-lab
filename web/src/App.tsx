@@ -1,8 +1,87 @@
+import { useMemo, useState } from "react";
+import type { Level } from "../../src/obfuscate/index";
+import { buildView, bytes, type Mode } from "./model";
+import "./styles.css";
+
+const files = import.meta.glob("../../samples/*.js", { query: "?raw", import: "default", eager: true }) as Record<
+  string,
+  string
+>;
+const samples = Object.fromEntries(Object.entries(files).map(([path, code]) => [path.split("/").pop()!, code]));
+
 export function App() {
+  const names = Object.keys(samples).sort();
+  const [name, setName] = useState(names[0]);
+  const [mode, setMode] = useState<Mode>("obfuscate");
+  const [level, setLevel] = useState<Level>(3);
+  const [seed, setSeed] = useState(1);
+  const [step, setStep] = useState(1);
+
+  const view = useMemo(() => buildView(samples[name], mode, level, seed), [name, mode, level, seed]);
+  const last = view.steps.length - 1;
+  const at = Math.min(step, Math.max(last, 0));
+  const before = view.steps[at - 1]?.code ?? "";
+  const after = view.steps[at]?.code ?? "";
+
   return (
     <main>
-      <h1>js-obfuscator-lab</h1>
-      <p>sandbox coming soon</p>
+      <header>
+        <h1>js-obfuscator-lab</h1>
+        <label>
+          sample
+          <select value={name} onChange={(e) => setName(e.target.value)}>
+            {names.map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          direction
+          <select value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
+            <option value="obfuscate">obfuscate</option>
+            <option value="deobfuscate">deobfuscate (of the same sample)</option>
+          </select>
+        </label>
+        <label>
+          level
+          <select value={level} onChange={(e) => setLevel(Number(e.target.value) as Level)}>
+            <option value={1}>1</option>
+            <option value={2}>2</option>
+            <option value={3}>3</option>
+          </select>
+        </label>
+        <label>
+          seed
+          <input type="number" value={seed} onChange={(e) => setSeed(Number(e.target.value) || 1)} />
+        </label>
+      </header>
+
+      {view.error && <p className="error">{view.error}</p>}
+
+      <ol className="steps">
+        {view.steps.slice(1).map((s, i) => (
+          <li key={s.pass}>
+            <button className={i + 1 === at ? "on" : ""} onClick={() => setStep(i + 1)}>
+              {s.pass}
+            </button>
+          </li>
+        ))}
+      </ol>
+
+      <section className="panes">
+        <div>
+          <h2>
+            before <small>{bytes(before)} bytes</small>
+          </h2>
+          <pre>{before}</pre>
+        </div>
+        <div>
+          <h2>
+            after {view.steps[at]?.pass} <small>{bytes(after)} bytes</small>
+          </h2>
+          <pre>{after}</pre>
+        </div>
+      </section>
     </main>
   );
 }

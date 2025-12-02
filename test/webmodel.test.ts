@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildView, diffLines } from "../web/src/model";
+import { buildView, diffLines, passesOf } from "../web/src/model";
 import { samples } from "./helpers";
 
 describe("sandbox model", () => {
@@ -24,5 +24,11 @@ describe("sandbox model", () => {
   it("marks lines that were not there before", () => {
     const d = diffLines("a\nb\nc", "a\nx\nb\nc\nc");
     expect(d.map((l) => l.added)).toEqual([false, true, false, false, true]);
+  });
+
+  it("can switch passes off", () => {
+    const v = buildView(samples["fib.js"], "obfuscate", 3, 1, ["flatten", "deadCode"]);
+    expect(v.steps.map((s) => s.pass)).toEqual(["original", "rename", "constants", "stringArray"]);
+    expect(passesOf(1)).toEqual(["rename", "stringArray"]);
   });
 });

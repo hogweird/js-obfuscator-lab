@@ -68,3 +68,15 @@ pre {
   display: inline-block;
   width: 100%;
 }
+.toggles {
+  display: flex;
+  gap: 1rem;
+  margin: 1rem 0 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+label.check {
+  flex-direction: row;
+  align-items: center;
+  font-size: 0.85rem;
+}

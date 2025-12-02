@@ -1,5 +1,5 @@
 import { deobfuscate } from "../../src/deobfuscate/index";
-import { obfuscate, type Level } from "../../src/obfuscate/index";
+import { LEVELS, obfuscate, type Level, type PassConfig } from "../../src/obfuscate/index";
 
 export type Mode = "obfuscate" | "deobfuscate";
 
@@ -11,14 +11,23 @@ export interface View {
 
 // What the sandbox shows: the passes of one direction, applied to one sample.
 // In "deobfuscate" mode the input is the sample obfuscated with the chosen level and seed.
-export function buildView(source: string, mode: Mode, level: Level, seed: number): View {
+export function buildView(source: string, mode: Mode, level: Level, seed: number, disabled: string[] = []): View {
+  const passes: Partial<PassConfig> = {};
+  for (const name of disabled) passes[name as keyof PassConfig] = false;
   try {
-    if (mode === "obfuscate") return { steps: obfuscate(source, { level, seed }).steps };
-    const obf = obfuscate(source, { level, seed }).code;
+    if (mode === "obfuscate") return { steps: obfuscate(source, { level, seed, passes }).steps };
+    const obf = obfuscate(source, { level, seed, passes }).code;
     return { steps: deobfuscate(obf).steps };
   } catch (e) {
     return { steps: [], error: String(e) };
   }
+}
+
+// the passes a level switches on, in the order they run
+export function passesOf(level: Level): string[] {
+  return Object.entries(LEVELS[level])
+    .filter(([, cfg]) => cfg !== false)
+    .map(([name]) => name);
 }
 
 export function bytes(code: string): number {

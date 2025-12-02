@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { Level } from "../../src/obfuscate/index";
-import { buildView, bytes, diffLines, type Mode } from "./model";
+import { buildView, bytes, diffLines, passesOf, type Mode } from "./model";
 import "./styles.css";
 
 const files = import.meta.glob("../../samples/*.js", { query: "?raw", import: "default", eager: true }) as Record<
@@ -16,8 +16,9 @@ export function App() {
   const [level, setLevel] = useState<Level>(3);
   const [seed, setSeed] = useState(1);
   const [step, setStep] = useState(1);
+  const [disabled, setDisabled] = useState<string[]>([]);
 
-  const view = useMemo(() => buildView(samples[name], mode, level, seed), [name, mode, level, seed]);
+  const view = useMemo(() => buildView(samples[name], mode, level, seed, disabled), [name, mode, level, seed, disabled]);
   const last = view.steps.length - 1;
   const at = Math.min(step, Math.max(last, 0));
   const before = view.steps[at - 1]?.code ?? "";
@@ -55,6 +56,20 @@ export function App() {
           <input type="number" value={seed} onChange={(e) => setSeed(Number(e.target.value) || 1)} />
         </label>
       </header>
+
+      <fieldset className="toggles">
+        <legend>passes</legend>
+        {passesOf(level).map((p) => (
+          <label key={p} className="check">
+            <input
+              type="checkbox"
+              checked={!disabled.includes(p)}
+              onChange={() => setDisabled((d) => (d.includes(p) ? d.filter((x) => x !== p) : [...d, p]))}
+            />
+            {p}
+          </label>
+        ))}
+      </fieldset>
 
       {view.error && <p className="error">{view.error}</p>}
 

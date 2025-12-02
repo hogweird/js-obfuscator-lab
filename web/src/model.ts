@@ -24,3 +24,20 @@ export function buildView(source: string, mode: Mode, level: Level, seed: number
 export function bytes(code: string): number {
   return new TextEncoder().encode(code).length;
 }
+
+export interface DiffLine {
+  text: string;
+  added: boolean;
+}
+
+// Not a real diff: a line is "added" when the same line text does not occur before.
+// Good enough to see where a pass touched the code, and cheap.
+export function diffLines(before: string, after: string): DiffLine[] {
+  const seen = new Map<string, number>();
+  for (const l of before.split("\n")) seen.set(l, (seen.get(l) ?? 0) + 1);
+  return after.split("\n").map((text) => {
+    const n = seen.get(text) ?? 0;
+    if (n > 0) seen.set(text, n - 1);
+    return { text, added: n === 0 };
+  });
+}

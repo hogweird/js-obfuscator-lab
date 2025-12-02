@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildView } from "../web/src/model";
+import { buildView, diffLines } from "../web/src/model";
 import { samples } from "./helpers";
 
 describe("sandbox model", () => {
@@ -19,5 +19,10 @@ describe("sandbox model", () => {
     const v = buildView("function (", "obfuscate", 1, 1);
     expect(v.steps).toEqual([]);
     expect(v.error).toMatch(/SyntaxError/);
+  });
+
+  it("marks lines that were not there before", () => {
+    const d = diffLines("a\nb\nc", "a\nx\nb\nc\nc");
+    expect(d.map((l) => l.added)).toEqual([false, true, false, false, true]);
   });
 });

@@ -63,3 +63,8 @@ pre {
 .error {
   color: #c33;
 }
+.added {
+  background: #2a92;
+  display: inline-block;
+  width: 100%;
+}

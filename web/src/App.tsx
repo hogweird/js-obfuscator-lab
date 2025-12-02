@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { Level } from "../../src/obfuscate/index";
-import { buildView, bytes, type Mode } from "./model";
+import { buildView, bytes, diffLines, type Mode } from "./model";
 import "./styles.css";
 
 const files = import.meta.glob("../../samples/*.js", { query: "?raw", import: "default", eager: true }) as Record<
@@ -79,7 +79,13 @@ export function App() {
           <h2>
             after {view.steps[at]?.pass} <small>{bytes(after)} bytes</small>
           </h2>
-          <pre>{after}</pre>
+          <pre>
+            {diffLines(before, after).map((l, i) => (
+              <span key={i} className={l.added ? "added" : ""}>
+                {l.text + "\n"}
+              </span>
+            ))}
+          </pre>
         </div>
       </section>
     </main>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Level } from "../../src/obfuscate/index";
 import { buildView, bytes, diffLines, passesOf, type Mode } from "./model";
 import "./styles.css";
@@ -21,6 +21,19 @@ export function App() {
   const view = useMemo(() => buildView(samples[name], mode, level, seed, disabled), [name, mode, level, seed, disabled]);
   const base = Math.max(bytes(view.steps[0]?.code ?? ""), 1);
   const last = view.steps.length - 1;
+
+  // a new sample / direction / level means a different list of steps
+  useEffect(() => setStep(1), [name, mode, level, disabled]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).tagName === "INPUT" || (e.target as HTMLElement).tagName === "SELECT") return;
+      if (e.key === "ArrowRight") setStep((s) => Math.min(s + 1, last));
+      if (e.key === "ArrowLeft") setStep((s) => Math.max(s - 1, 1));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [last]);
   const at = Math.min(step, Math.max(last, 0));
   const before = view.steps[at - 1]?.code ?? "";
   const after = view.steps[at]?.code ?? "";

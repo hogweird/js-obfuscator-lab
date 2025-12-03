@@ -19,6 +19,7 @@ export function App() {
   const [disabled, setDisabled] = useState<string[]>([]);
 
   const view = useMemo(() => buildView(samples[name], mode, level, seed, disabled), [name, mode, level, seed, disabled]);
+  const base = Math.max(bytes(view.steps[0]?.code ?? ""), 1);
   const last = view.steps.length - 1;
   const at = Math.min(step, Math.max(last, 0));
   const before = view.steps[at - 1]?.code ?? "";
@@ -77,7 +78,7 @@ export function App() {
         {view.steps.slice(1).map((s, i) => (
           <li key={s.pass}>
             <button className={i + 1 === at ? "on" : ""} onClick={() => setStep(i + 1)}>
-              {s.pass}
+              {s.pass} <small>{(bytes(s.code) / base).toFixed(2)}x</small>
             </button>
           </li>
         ))}

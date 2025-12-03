@@ -38,6 +38,19 @@ The important ones are the round trips (`test/roundtrip.test.ts`, `test/sweep.te
 obfuscate a sample, deobfuscate the result, run all three versions in `node:vm` and compare
 what they print.
 
+## Sandbox
+
+```sh
+npm run web:dev     # vite on http://localhost:5173
+npm run web:build   # static build into web-dist/
+```
+
+Pick a sample, a level and a seed, then click through the passes: the left pane is the code before
+the pass, the right one after, with the lines the pass added highlighted. Passes of the level can
+be switched off with the checkboxes, and "deobfuscate" shows the undo passes working on the same
+sample obfuscated with your settings. Left/right arrow keys move between steps. The page only
+shows code, it never runs it.
+
 ## The passes
 
 All examples use this input:

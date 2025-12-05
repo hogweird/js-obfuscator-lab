@@ -1,27 +1,13 @@
-import type { NodePath } from "@babel/traverse";
 import { traverse, t } from "../babel.js";
 import { KEY_MAX, decoderSource, encodeString, rotateSource, statements } from "../templates.js";
 import type { Context } from "../context.js";
+import { isSyntaxLiteral } from "../syntax.js";
 
 export interface StringArrayOptions {
   // hex-encode the strings (xor with a random key) and add a decoder function
   encode?: boolean;
   // store the array shifted and add a small loop that rotates it back at startup
   rotate?: boolean;
-}
-
-// string literals that are syntax, not values: {"a": 1}, class { "m"() {} }, import "x"
-function isReplaceable(path: NodePath<t.StringLiteral>): boolean {
-  const { parent, node } = path;
-  if (t.isImportDeclaration(parent) || t.isExportDeclaration(parent)) return false;
-  if (
-    (t.isObjectProperty(parent) || t.isObjectMethod(parent) || t.isClassMethod(parent) || t.isClassProperty(parent)) &&
-    parent.key === node &&
-    !parent.computed
-  ) {
-    return false;
-  }
-  return true;
 }
 
 export function stringArray(ast: t.File, ctx: Context, opts: StringArrayOptions = {}): void {
@@ -33,7 +19,7 @@ export function stringArray(ast: t.File, ctx: Context, opts: StringArrayOptions 
 
   traverse(ast, {
     StringLiteral(path) {
-      if (!isReplaceable(path)) return;
+      if (isSyntaxLiteral(path)) return;
       const v = path.node.value;
       let i = index.get(v);
       if (i === undefined) {

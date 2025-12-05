@@ -1,6 +1,7 @@
 import type { NodePath } from "@babel/traverse";
 import { traverse, t } from "../babel.js";
 import type { Context } from "../context.js";
+import { isSyntaxLiteral } from "../syntax.js";
 
 export interface ConstantSplitOptions {
   // how many times a split piece may be split again
@@ -12,11 +13,8 @@ export interface ConstantSplitOptions {
 const MAX = 1_000_000_000;
 
 function isSplittable(path: NodePath<t.NumericLiteral>): boolean {
-  const { node, parent } = path;
-  if (!Number.isInteger(node.value) || node.value > MAX) return false;
-  // {1: "a"} - a literal key is syntax
-  if ((t.isObjectProperty(parent) || t.isObjectMethod(parent)) && parent.key === node && !parent.computed) return false;
-  return true;
+  const { value } = path.node;
+  return Number.isInteger(value) && value <= MAX && !isSyntaxLiteral(path);
 }
 
 function split(n: number, ctx: Context, depth: number): t.Expression {
@@ -66,10 +64,8 @@ export function splitConstants(ast: t.File, ctx: Context, opts: ConstantSplitOpt
     },
     StringLiteral(path) {
       if (!opts.strings || path.node.value.length < 4) return;
-      const { parent, node } = path;
-      if (t.isImportDeclaration(parent) || t.isExportDeclaration(parent)) return;
-      if ((t.isObjectProperty(parent) || t.isObjectMethod(parent)) && parent.key === node && !parent.computed) return;
-      path.replaceWith(splitString(node.value, ctx));
+      if (isSyntaxLiteral(path)) return;
+      path.replaceWith(splitString(path.node.value, ctx));
       path.skip();
     },
   });

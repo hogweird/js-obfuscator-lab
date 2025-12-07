@@ -5,11 +5,12 @@ import { deobfuscate } from "./deobfuscate/index.js";
 import { LEVELS, obfuscate, type Level, type PassConfig } from "./obfuscate/index.js";
 
 export const USAGE = `usage: lab obfuscate   <file.js> [--level 1|2|3] [--only pass,pass] [--seed N] [--out file] [--steps dir]
-       lab deobfuscate <file.js> [--out file] [--steps dir]
+       lab deobfuscate <file.js> [--names machine|all|keep] [--out file] [--steps dir]
        lab bench [dir] [--runs N] [--out file.md]
 
   --level   preset strength, default 2
   --only    keep just these passes of the level: rename,flatten,deadCode,constants,stringArray
+  --names   deobfuscate: rename machine-made names (default), every name, or none
   --seed    same seed, same output (default 1)
   --out     write result to a file instead of stdout
   --steps   also write the code after every pass into a directory
@@ -70,7 +71,12 @@ export async function run(argv: string[], io: IO): Promise<number> {
   }
   const source = readFileSync(file, "utf8");
   if (cmd === "deobfuscate") {
-    const r = deobfuscate(source);
+    const names = flag(rest, "--names") ?? "machine";
+    if (!["machine", "all", "keep"].includes(names)) {
+      io.err("--names must be machine, all or keep\n");
+      return 2;
+    }
+    const r = deobfuscate(source, { names: names as "machine" | "all" | "keep" });
     emit(io, r.code, r.steps, rest);
     return 0;
   }

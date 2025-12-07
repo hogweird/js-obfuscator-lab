@@ -17,7 +17,12 @@ export interface DeobfuscateResult {
 
 type Pass = [name: string, run: (ast: t.File) => void];
 
-const PASSES: Pass[] = [
+export interface DeobfuscateOptions {
+  // machine: rename names that look machine-made (default), all: every binding, keep: leave names alone
+  names?: "machine" | "all" | "keep";
+}
+
+const passes = (opts: DeobfuscateOptions): Pass[] => [
   ["fold", (ast) => foldConstants(ast)],
   ["propagate", (ast) => propagateConstants(ast)],
   ["fold again", (ast) => foldConstants(ast)],
@@ -25,13 +30,13 @@ const PASSES: Pass[] = [
   ["fold strings", (ast) => foldConstants(ast)],
   ["unflatten", (ast) => unflattenControlFlow(ast)],
   ["declarations", (ast) => restoreDeclarations(ast)],
-  ["rename", (ast) => readableNames(ast)],
+  ...(opts.names === "keep" ? [] : [["rename", (ast: t.File) => readableNames(ast, { all: opts.names === "all" })] as Pass]),
 ];
 
-export function deobfuscate(source: string): DeobfuscateResult {
+export function deobfuscate(source: string, opts: DeobfuscateOptions = {}): DeobfuscateResult {
   let code = print(parse(source));
   const steps: Step[] = [{ pass: "input", code }];
-  for (const [name, run] of PASSES) {
+  for (const [name, run] of passes(opts)) {
     // print + parse between passes: fresh scopes, and source positions that match the new order
     const ast = parse(code);
     run(ast);

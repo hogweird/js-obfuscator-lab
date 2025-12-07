@@ -46,4 +46,15 @@ describe("cli", () => {
     expect(await run(["deobfuscate", file], io)).toBe(0);
     expect(runSample(io.stdout)).toEqual(runSample(readFileSync("samples/primes.js", "utf8")));
   });
+
+  it("deobfuscate --names keep leaves the machine names", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "lab-"));
+    const file = join(dir, "o.js");
+    await run(["obfuscate", "samples/fib.js", "--level", "2", "--out", file], capture());
+    const keep = capture();
+    await run(["deobfuscate", file, "--names", "keep"], keep);
+    expect(keep.stdout).toMatch(/_0x[0-9a-f]{4}/);
+    const bad = capture();
+    expect(await run(["deobfuscate", file, "--names", "x"], bad)).toBe(2);
+  });
 });

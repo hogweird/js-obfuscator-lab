@@ -39,6 +39,15 @@ describe("renameIdentifiers", () => {
     expect(runSample(rename(code, "short")).logs).toEqual(["6 1"]);
   });
 
+  it("can leave program-level names alone", () => {
+    const ast = parse("var shared = 1; function api(x) { var local = x + shared; return local; }");
+    renameIdentifiers(ast, createContext(1), { topLevel: false });
+    const out = print(ast);
+    expect(out).toContain("shared");
+    expect(out).toContain("api");
+    expect(out).not.toContain("local");
+  });
+
   it("does not rename when the program uses eval or with", () => {
     const evalCode = 'var secret = 41; console.log(eval("secret + 1"));';
     expect(runSample(rename(evalCode)).logs).toEqual(["42"]);

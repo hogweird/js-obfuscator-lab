@@ -5,6 +5,8 @@ export type NameStyle = "short" | "hex";
 
 export interface RenameOptions {
   style?: NameStyle;
+  // rename program-level names too (default). Turn off when other scripts call into this one.
+  topLevel?: boolean;
 }
 
 const RESERVED = new Set(["do", "if", "in", "of", "as", "is"]);
@@ -73,6 +75,7 @@ export function renameIdentifiers(ast: t.File, ctx: Context, opts: RenameOptions
         const b = path.scope.bindings[name];
         if (b.scope !== path.scope) continue;
         if (name.startsWith("_0x")) continue;
+        if (opts.topLevel === false && path.isProgram()) continue;
         path.scope.rename(name, next());
       }
     },

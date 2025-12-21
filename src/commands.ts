@@ -6,7 +6,7 @@ import { LEVELS, obfuscate, type Level, type PassConfig } from "./obfuscate/inde
 
 export const USAGE = `usage: lab obfuscate   <file.js> [--level 1|2|3] [--only pass,pass] [--seed N] [--out file] [--steps dir]
        lab deobfuscate <file.js> [--names machine|all|keep] [--out file] [--steps dir]
-       lab bench [dir] [--runs N] [--out file.md]
+       lab bench [dir] [--runs N] [--per-pass] [--out file.md]
 
   --level   preset strength, default 2
   --only    keep just these passes of the level: rename,flatten,deadCode,constants,stringArray
@@ -39,7 +39,7 @@ function emit(io: IO, code: string, steps: { pass: string; code: string }[], arg
 
 async function bench(io: IO, args: string[]): Promise<number> {
   const dir = args[0] && !args[0].startsWith("--") ? args[0] : "samples";
-  const rows = await runBench({ dir, runs: Number(flag(args, "--runs") ?? 200) });
+  const rows = await runBench({ dir, runs: Number(flag(args, "--runs") ?? 200), perPass: args.includes("--per-pass") });
   const md = toMarkdown(rows);
   const out = flag(args, "--out");
   if (out) writeFileSync(out, md);

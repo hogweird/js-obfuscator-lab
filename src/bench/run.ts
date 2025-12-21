@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { obfuscate, type Level } from "../obfuscate/index.js";
+import { LEVELS, obfuscate, type Level, type PassConfig } from "../obfuscate/index.js";
 import { medianRunMs, size, terserMinify } from "./measure.js";
 
 export interface Row {
@@ -18,6 +18,8 @@ export interface BenchOptions {
   dir?: string;
   runs?: number;
   seed?: number;
+  // also measure each pass of level 3 on its own
+  perPass?: boolean;
 }
 
 export async function runBench(opts: BenchOptions = {}): Promise<Row[]> {
@@ -34,6 +36,13 @@ export async function runBench(opts: BenchOptions = {}): Promise<Row[]> {
       ["terser", min],
       ...([1, 2, 3] as Level[]).map((l): [string, string] => [`level ${l}`, obfuscate(original, { level: l, seed }).code]),
     ];
+    if (opts.perPass) {
+      for (const pass of Object.keys(LEVELS[3]) as (keyof PassConfig)[]) {
+        const passes: Partial<PassConfig> = { rename: false, flatten: false, deadCode: false, constants: false, stringArray: false };
+        delete passes[pass];
+        variants.push([`only ${pass}`, obfuscate(original, { level: 3, seed, passes }).code]);
+      }
+    }
     variants.push(["level 3 + terser", await terserMinify(variants[variants.length - 1][1])]);
 
     const base = size(original).bytes;

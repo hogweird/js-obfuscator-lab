@@ -36,3 +36,21 @@ export function medianRunMs(code: string, runs = 200): number {
   times.sort((a, b) => a - b);
   return times[Math.floor(times.length / 2)];
 }
+
+// Same idea for several variants of one program at once. The variants take turns in
+// small chunks, so slow drift on a busy machine hits all of them alike.
+export function medianRunMsInterleaved(codes: string[], runs = 200, chunk = 10): number[] {
+  const scripts = codes.map((c) => new vm.Script(c));
+  const times = codes.map(() => [] as number[]);
+  const once = (i: number, record: boolean) => {
+    const ctx = vm.createContext({ ...silent });
+    const t0 = process.hrtime.bigint();
+    scripts[i].runInContext(ctx, { timeout: 5000 });
+    if (record) times[i].push(Number(process.hrtime.bigint() - t0) / 1e6);
+  };
+  for (let i = 0; i < scripts.length; i++) for (let w = 0; w < 5; w++) once(i, false);
+  for (let done = 0; done < runs; done += chunk) {
+    for (let i = 0; i < scripts.length; i++) for (let r = 0; r < chunk; r++) once(i, true);
+  }
+  return times.map((ts) => ts.sort((a, b) => a - b)[Math.floor(ts.length / 2)]);
+}

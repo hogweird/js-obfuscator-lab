@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LEVELS, obfuscate, type Level, type PassConfig } from "../obfuscate/index.js";
-import { medianRunMs, size, terserMinify } from "./measure.js";
+import { medianRunMsInterleaved, size, terserMinify } from "./measure.js";
 
 export interface Row {
   sample: string;
@@ -46,10 +46,11 @@ export async function runBench(opts: BenchOptions = {}): Promise<Row[]> {
     variants.push(["level 3 + terser", await terserMinify(variants[variants.length - 1][1])]);
 
     const base = size(original).bytes;
-    const baseMs = medianRunMs(original, runs);
-    for (const [variant, code] of variants) {
+    const times = medianRunMsInterleaved(variants.map(([, code]) => code), runs);
+    const baseMs = times[0];
+    for (const [i, [variant, code]] of variants.entries()) {
       const s = size(code);
-      const ms = variant === "original" ? baseMs : medianRunMs(code, runs);
+      const ms = times[i];
       rows.push({
         sample: file,
         variant,

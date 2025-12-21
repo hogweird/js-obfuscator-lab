@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { medianRunMs, size, terserMinify } from "../src/bench/measure.js";
+import { medianRunMs, medianRunMsInterleaved, size, terserMinify } from "../src/bench/measure.js";
 import { runSample } from "../src/run.js";
 import { samples } from "./helpers.js";
 
@@ -16,6 +16,12 @@ describe("measure", () => {
       expect(min.length, name).toBeLessThan(code.length);
       expect(runSample(min), name).toEqual(runSample(code));
     }
+  });
+
+  it("times several variants in one go", () => {
+    const [a, b] = medianRunMsInterleaved([samples["fib.js"], samples["primes.js"]], 20, 5);
+    expect(a).toBeGreaterThan(0);
+    expect(b).toBeGreaterThan(0);
   });
 
   it("times a run", () => {

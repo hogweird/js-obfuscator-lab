@@ -7,6 +7,13 @@ transformations work, and why none of them is a lock.
 Everything runs on the small programs in `samples/`. This is not a protection tool and it
 is not meant to hide anything from anyone.
 
+## Scope
+
+This is a classroom tool. Inputs are the small programs in `samples/`, the transformations are the
+textbook ones, and the whole point of the second half of the repo is that each of them can be
+undone. Nothing here tries to get past scanners, packs or hides payloads, or fetches and runs
+remote code. The benchmark compares against a plain terser build, nothing else.
+
 ## Setup
 
 ```sh

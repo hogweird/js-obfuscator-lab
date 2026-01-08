@@ -20,9 +20,9 @@ so "time x" below about 1.1 is noise.
 - Speed: on these samples the hot loops sit inside single statements, and flattening only
   touches the top level of a function, so the run time barely moves (matrix.js: about 1.05 times
   at level 3). The cost shows up on functions with many short statements, and in the string
-  decoder when strings are read in a loop (cart.js, wordfreq.js, roughly 1.3 times).
+  decoder when strings are read in a loop (cart.js about 1.3 times, wordfreq.js about 2.3 times).
 - Minifying the obfuscated code again (`level 3 + terser`) brings the size close to, and for
-  matrix.js below, the original, because terser deletes the junk branches it can prove dead.
+  matrix.js and tasks.js below, the original, because terser deletes the junk branches it can prove dead.
   It does not undo flattening or the string array, which is the point of this column.
 
 | sample | variant | bytes | gzip | size x | ms/run | time x |

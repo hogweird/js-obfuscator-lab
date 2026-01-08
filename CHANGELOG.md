@@ -2,6 +2,10 @@
 
 ## unreleased
 
+### 2026-01
+- bench: variants are timed interleaved, `--per-pass`; numbers refreshed in `docs/bench.md`
+- babel 7.28.5, typescript 5.9.3
+
 ### 2025-12
 - sandbox: sample/level/seed pickers, per-pass checkboxes, highlighted additions
 - cli split into `commands.ts`, `--only`, `--names`

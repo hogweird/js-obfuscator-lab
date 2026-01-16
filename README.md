@@ -39,6 +39,14 @@ Same seed, same output. Levels are presets of the five passes:
 | 2 | rename (hex names), encoded string array, number splitting, literal dead code |
 | 3 | rename, control-flow flattening, dead code with opaque predicates, number + string splitting, encoded + rotated string array |
 
+## Known gaps
+
+- opaque predicates only use arithmetic identities; a pattern-matching tool that knows them
+  would remove them as easily as `fold.ts` does
+- no source maps, so a step-by-step view of which node became which is not available
+- the sandbox page has been built and served in a container, but only exercised through the
+  model tests, not in several browsers
+
 ## Tests
 
 The important ones are the round trips (`test/roundtrip.test.ts`, `test/sweep.test.ts`):

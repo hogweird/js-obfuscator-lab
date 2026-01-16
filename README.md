@@ -191,3 +191,4 @@ obfuscate a sample, deobfuscate the result, run all three versions in `node:vm` 
 what they print. Pass-level tests sit next to them in `test/`.
 
 Benchmarks (size and run time against a terser baseline) are in [docs/bench.md](docs/bench.md).
+Exercises for a class are in [docs/exercises.md](docs/exercises.md), recent changes in [CHANGELOG.md](CHANGELOG.md).
